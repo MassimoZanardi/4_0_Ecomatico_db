@@ -511,8 +511,9 @@ BEGIN
 			AND IdAutorizzazione IS NOT NULL;
 
 		-- ── Dati del movimento e della registrazione ────────────────────────────────────────────────────────────────
-		DECLARE @idUnitaMisura CHAR(2) = IIF(@unitaQuantita = 'M', 'MC', 'TN');
-		DECLARE @quantitaMovimento DECIMAL(18, 3) = ISNULL(@quantita, 0);
+		-- DIWASS in tonnellate o metri cubi, il registro solo in kg o litri (uspRifiutiUnitaMisura_get_SelectList): × 1000
+		DECLARE @idUnitaMisura CHAR(2) = IIF(@unitaQuantita = 'M', 'LT', 'KG');
+		DECLARE @quantitaMovimento DECIMAL(18, 3) = ISNULL(@quantita, 0) * 1000;
 		IF @isAttivitaRs = 0 SET @idAttivita = NULL;
 		-- Esito solo se l'impianto ha accettato tutto: con una quantità respinta lo completa l'utente
 		DECLARE @idEsito CHAR(1) = IIF(@isEsito = 1 AND @dataRicezione IS NOT NULL AND ISNULL(@quantitaRespinta, 0) = 0, 'A', NULL);

@@ -40,7 +40,7 @@ CREATE OR ALTER PROCEDURE [dbo].[uspRentriRegistrazioni_upd_Esito]
 	@EsitoCausaleRespingimento VARCHAR(5) = NULL,
 	@RespingimentoMotivo VARCHAR(500) = NULL,
 	@QuantitaDestino DECIMAL(18, 3) = NULL,
-	@DataOraFineTrasporto DATETIME2(0) = NULL
+	@DataOraFineTrasporto DATETIME2(0) = NULL -- UTC, come restituito dall'hub
 AS
 BEGIN
 	SET NOCOUNT, XACT_ABORT ON;
@@ -167,8 +167,11 @@ BEGIN
 			GOTO BRANCH_END;
 		END
 
+		-- data_ora_arrivo del RENTRI arriva dall'hub in UTC: si salva in ora italiana (ufnDate_get_DaUtc), come
+		-- nell'acquisizione da formulario digitale. La sentinella 2050-12-31 (nessun dato) si controlla prima
 		DECLARE @dataOraFineTrasportoFinale DATETIME2(0) = @DataOraFineTrasporto;
 		IF @dataOraFineTrasportoFinale >= '20500101' SET @dataOraFineTrasportoFinale = NULL;
+		SET @dataOraFineTrasportoFinale = dbo.ufnDate_get_DaUtc(@dataOraFineTrasportoFinale);
 
 		DECLARE @respingimentoMotivoFinale VARCHAR(100) = LEFT(@RespingimentoMotivo, 100);
 

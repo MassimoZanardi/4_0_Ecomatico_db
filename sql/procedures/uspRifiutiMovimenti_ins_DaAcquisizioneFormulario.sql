@@ -28,11 +28,11 @@ CREATE OR ALTER PROCEDURE [dbo].[uspRifiutiMovimenti_ins_DaAcquisizioneFormulari
 
 	@Numero VARCHAR(20) = NULL,
 	@Stato VARCHAR(40) = NULL,
-	@DataEmissione DATE = NULL,
+	@DataEmissione DATETIME2(0) = NULL, -- UTC, come restituito dall'hub (convertita in ora italiana sotto)
 	@Esito VARCHAR(5) = NULL,
 	@EsitoCausaleRespingimento VARCHAR(5) = NULL,
 	@RespingimentoMotivo VARCHAR(500) = NULL,
-	@DataOraFineTrasporto DATETIME2(0) = NULL,
+	@DataOraFineTrasporto DATETIME2(0) = NULL, -- UTC, come restituito dall'hub
 	@Eer CHAR(6) = NULL,
 	@EerDescrizione VARCHAR(200) = NULL,
 	@StatoFisico VARCHAR(5) = NULL,
@@ -55,7 +55,7 @@ CREATE OR ALTER PROCEDURE [dbo].[uspRifiutiMovimenti_ins_DaAcquisizioneFormulari
 	@Intermediario2CodiceFiscale VARCHAR(20) = NULL,
 
 	@Destinazione VARCHAR(5) = NULL,
-	@DataOraInizioTrasporto VARCHAR(20) = NULL, -- "yyyy-MM-dd HH:mm", come restituito dall'hub
+	@DataOraInizioTrasporto VARCHAR(20) = NULL, -- "yyyy-MM-dd HH:mm" in UTC, come restituito dall'hub
 	@ConducenteNome VARCHAR(50) = NULL,
 	@ConducenteCognome VARCHAR(50) = NULL,
 	@TargaMotrice VARCHAR(10) = NULL,
@@ -67,7 +67,7 @@ CREATE OR ALTER PROCEDURE [dbo].[uspRifiutiMovimenti_ins_DaAcquisizioneFormulari
 	@AdrNote VARCHAR(200) = NULL,
 	@Analisi VARCHAR(20) = NULL,
 	@AnalisiNumero VARCHAR(50) = NULL,
-	@AnalisiData VARCHAR(20) = NULL,
+	@AnalisiData VARCHAR(40) = NULL, -- testo del RENTRI, data o data e ora in UTC
 	@QuantitaVerificataPartenza BIT = 0
 AS
 BEGIN
@@ -312,14 +312,19 @@ BEGIN
 		DECLARE @quantitaFinale DECIMAL(18, 3) = IIF(@Quantita >= 0, @Quantita, 0);
 		DECLARE @quantitaVerificataFinale DECIMAL(18, 3) = IIF(@QuantitaDestino >= 0, @QuantitaDestino, NULL);
 
+		-- Le date e ore del RENTRI arrivano dall'hub in UTC: si salvano in ora italiana (ufnDate_get_DaUtc), come
+		-- fanno la 3.x e il modulo Importazione. La sentinella 2050-12-31 (nessun dato) si controlla prima
 		DECLARE @dataOraInizioTrasportoFinale DATETIME2(0) = TRY_CAST(@DataOraInizioTrasporto AS DATETIME2(0));
 		IF @dataOraInizioTrasportoFinale >= '20500101' SET @dataOraInizioTrasportoFinale = NULL;
+		SET @dataOraInizioTrasportoFinale = dbo.ufnDate_get_DaUtc(@dataOraInizioTrasportoFinale);
 
 		IF @DataOraFineTrasporto >= '20500101' SET @DataOraFineTrasporto = NULL;
+		SET @DataOraFineTrasporto = dbo.ufnDate_get_DaUtc(@DataOraFineTrasporto);
 
-		DECLARE @dataEmissioneFinale DATE = IIF(ISNULL(@DataEmissione, '19000101') < '20000101', CAST(GETDATE() AS DATE), @DataEmissione);
+		DECLARE @dataEmissioneFinale DATE = IIF(ISNULL(@DataEmissione, '19000101') < '20000101', CAST(GETDATE() AS DATE),
+			CAST(dbo.ufnDate_get_DaUtc(@DataEmissione) AS DATE));
 
-		DECLARE @analisiDataFinale DATE = TRY_CAST(@AnalisiData AS DATE);
+		DECLARE @analisiDataFinale DATE = CAST(dbo.ufnDate_get_DaUtc(TRY_CAST(@AnalisiData AS DATETIME2(0))) AS DATE);
 
 		-- Data di registrazione proposta: sempre quella odierna (non le date del trasporto del FIR)
 		DECLARE @registrazioneData DATE = CAST(GETDATE() AS DATE);

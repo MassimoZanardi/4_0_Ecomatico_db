@@ -8,6 +8,9 @@ GO
 -- pagina, su richiesta esplicita dell'utente). RentriDataInvioConservazione e' risolta con un JOIN
 -- cross-database sull'hub 1_0_rentri: la stessa registrazione puo' essere stata portata in conservazione
 -- piu' volte, si prende sempre la data piu' recente con Conservazione = 1 (TOP 1 ... ORDER BY Data DESC).
+-- Solo conservazioni generate non prima della data della registrazione: senza il blocco (K2.2 di
+-- rentri-conservazione.md) le registrazioni conservate si possono cancellare o rinumerare e i loro numeri
+-- passano ad altre, nate dopo, che altrimenti risulterebbero conservate (caso trovato il 2026-12-02).
 -- RentriFormularioDataConservazione e' invece la conservazione del singolo xFIR ("RENTRI - Conservazione
 -- sostitutiva xFIR", Rifiuti/Registrazioni/Index), gia' su tblRifiutiMovimenti - cosa diversa dalla
 -- conservazione del registro nel suo insieme sopra (RentriDataInvioConservazione).
@@ -97,6 +100,7 @@ BEGIN
 					AND c.Anno = YEAR(r.[Data])
 					AND r.Numero BETWEEN c.DalNumero AND c.AlNumero
 					AND c.Conservazione = 1
+					AND c.Data >= r.[Data]
 				ORDER BY c.Data DESC
 			) cons
 			OUTER APPLY (

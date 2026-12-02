@@ -11,6 +11,14 @@ GO
 -- non basta a escludere i già trasmessi, resta Accettato/RespintoAccettatoParzialmente anche dopo), filtrati
 -- per intervallo di numero di registrazione nell'anno indicato. Riusata sia per il conteggio (COUNT sul
 -- risultato) sia per l'invio (loop lato C# su Id/FormularioNumero).
+--
+-- Parte dalle registrazioni del registro, non dai formulari (F5.5 di rentri-formulari.md): la trasmissione
+-- è un obbligo di produttore, trasportatore e destinatario, e il destinatario (carico da terzi acquisito dal
+-- FIR) o il trasportatore che acquisisce il FIR come registrazione non hanno un formulario proprio. Numero del
+-- FIR, stato e data di trasmissione sono sul movimento. Id restituito: il formulario quando c'è, altrimenti
+-- il movimento, come per gli altri aggiornamenti dell'hub (F1.3: uspFormulariDigitali_upd_Stato e
+-- _upd_DataTrasmissione risolvono l'Id del movimento quando non trovano un formulario). Escluse le
+-- registrazioni di rettifica, che non sono un movimento reale (R6.4).
 -- exec dbo.uspRentriFormulari_get_TrasmissioneMassiva_List @IdSessione='...', @DalNumero=1, @AlNumero=999, @Anno=2026
 CREATE OR ALTER PROCEDURE [dbo].[uspRentriFormulari_get_TrasmissioneMassiva_List]
 	@IdSessione CHAR(16) = NULL,
@@ -33,6 +41,7 @@ BEGIN
 			SET @returnMessage = 'Il parametro @IdSessione non può essere vuoto';
 			GOTO BRANCH_END;
 		END
+
 		IF @DalNumero IS NULL OR @AlNumero IS NULL OR @Anno IS NULL
 		BEGIN
 			SET @returnValue = -1;
@@ -54,24 +63,30 @@ BEGIN
 		END
 
 		SELECT
-			f.Id,
+			Id = ISNULL(f.Id, m.Id),
 			m.IdRegistro,
 			FormularioNumero = m.FormularioNumero
 		FROM
-			dbo.tblRifiutiFormulari f
-			INNER JOIN dbo.tblRifiutiMovimenti m ON f.IdMovimento = m.Id
+			dbo.tblRifiutiRegistrazioni r
+			INNER JOIN dbo.tblRifiutiMovimenti m ON r.IdMovimento = m.Id
 			INNER JOIN dbo.tblRifiutiRegistri g ON m.IdRegistro = g.Id
 			INNER JOIN dbo.tblSessioni e ON g.Id = e.IdRegistro
-			INNER JOIN dbo.tblRifiutiRegistrazioni r ON f.IdMovimento = r.IdMovimento AND r.Lock < 2
 			INNER JOIN dbo.tblRifiutiEer c ON m.IdEer = c.Id
+			LEFT JOIN dbo.tblRifiutiFormulari f ON m.Id = f.IdMovimento AND f.Lock < 2
 		WHERE
 			e.Id = @IdSessione
-			AND f.Lock < 2
+			AND r.Lock < 2
 			AND c.Pericoloso = 1
+			AND m.FormularioNumero IS NOT NULL
 			AND m.RentriFormularioStato IN ('Accettato', 'RespintoAccettatoParzialmente')
 			AND m.RentriFormularioDataTrasmissione IS NULL
 			AND r.Numero BETWEEN @DalNumero AND @AlNumero
 			AND YEAR(r.[Data]) = @Anno
+			AND NOT EXISTS (
+				SELECT 1
+				FROM dbo.tblRentriRegistrazioniRettifiche x
+				WHERE x.IdRettifica = r.Id
+			)
 		ORDER BY r.Numero;
 
 	END TRY
@@ -85,6 +100,5 @@ BEGIN
 		SET @returnMessage = ISNULL(@returnMessage, 'Database exception');
 		THROW 50001, @returnMessage, 1;
 	END
-
 END
 GO

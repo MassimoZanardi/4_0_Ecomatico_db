@@ -6,8 +6,8 @@
 -- 2) tblDiwassMovimenti, tblDiwassMovimentiTrasportatori e tblDiwassMovimentiConferme: documenti di movimento con i
 --    trasportatori previsti e i certificati (T presa in carico, D ricezione del destinatario, I ricezione
 --    dell'impianto, C recupero o smaltimento completato), collegabili a una registrazione;
--- 3) funzione DWM (Documenti di movimento DIWASS) nel modulo DWS, pagina e voce di menu Diwass > Documenti di
---    movimento, dopo Allegati VII.
+-- 3) funzione DWM (Allegati I-B DIWASS) nel modulo DWS, pagina e voce di menu Diwass > Allegati I-B (indirizzo
+--    allegati-i-b), dopo Allegati VII.
 -- Tutto in sola lettura: le righe le scrive solo l'importazione. Script idempotente.
 SET NOCOUNT ON;
 GO
@@ -159,7 +159,7 @@ GO
 IF NOT EXISTS (SELECT 1
 FROM dbo.tblFunzioni
 WHERE Id = 'DWM')
-	INSERT INTO dbo.tblFunzioni (Id, Nome, Master, Admin, Attiva) VALUES ('DWM', 'Documenti di movimento DIWASS', 0, 0, 1);
+	INSERT INTO dbo.tblFunzioni (Id, Nome, Master, Admin, Attiva) VALUES ('DWM', 'Allegati I-B DIWASS', 0, 0, 1);
 GO
 IF NOT EXISTS (SELECT 1
 FROM dbo.tblModuliFunzioni
@@ -172,7 +172,7 @@ GO
 IF NOT EXISTS (SELECT 1
 FROM dbo.tblPagine
 WHERE Id = 'DWM')
-	INSERT INTO dbo.tblPagine (Id, IdFunzione, Nome, Url) VALUES ('DWM', 'DWM', 'Documenti di movimento', 'documenti-movimento');
+	INSERT INTO dbo.tblPagine (Id, IdFunzione, Nome, Url) VALUES ('DWM', 'DWM', 'Allegati I-B', 'allegati-i-b');
 GO
 IF NOT EXISTS (SELECT 1
 FROM dbo.tblMenu

@@ -86,9 +86,9 @@ BEGIN
 		END
 
 		-- Nome del documento nei messaggi
-		DECLARE @docDi NVARCHAR(40) = IIF(@Documento = 'D', N'dell''Allegato VII', N'del documento di movimento');
-		DECLARE @docNel NVARCHAR(40) = IIF(@Documento = 'D', N'nell''Allegato VII', N'nel documento di movimento');
-		DECLARE @docDa NVARCHAR(40) = IIF(@Documento = 'D', N'da Allegato VII', N'da documento di movimento');
+		DECLARE @docDi NVARCHAR(40) = IIF(@Documento = 'D', N'dell''Allegato VII', N'dell''Allegato I-B');
+		DECLARE @docNel NVARCHAR(40) = IIF(@Documento = 'D', N'nell''Allegato VII', N'nell''Allegato I-B');
+		DECLARE @docDa NVARCHAR(40) = IIF(@Documento = 'D', N'da Allegato VII', N'da Allegato I-B');
 
 		-- Registro di una sede interna dell'azienda, visibile all'utente, del tipo che ammette la causale
 		DECLARE @idSedeRegistro CHAR(16), @idTipoRegistro CHAR(1);

@@ -2,7 +2,7 @@
 GO
 SET QUOTED_IDENTIFIER ON
 GO
--- Diwass > Documenti di movimento: documenti (Allegato I-B) letti da DIWASS per l'azienda del contesto, dal più recente,
+-- Diwass > Allegati I-B: documenti (Allegato I-B) letti da DIWASS per l'azienda del contesto, dal più recente,
 -- con ruoli dell'azienda, avanzamento e registrazione collegata. Ricerca in ufnDiwassMovimenti_get_Elenco, comune
 -- all'esportazione (docs/regole/diwass.md D9)
 CREATE OR ALTER PROCEDURE [dbo].[uspDiwassMovimenti_get_List]

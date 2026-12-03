@@ -3,7 +3,7 @@ GO
 SET QUOTED_IDENTIFIER ON
 GO
 -- Crea la bozza (Lock = 2) di una registrazione dai dati di un documento di movimento DIWASS (Allegato I-B) dell'azienda
--- del contesto (Diwass > Documenti di movimento, Azioni > Registra nel registro; docs/regole/diwass.md D9), con le
+-- del contesto (Diwass > Allegati I-B, Azioni > Registra nel registro; docs/regole/diwass.md D9), con le
 -- stesse regole della registrazione da Allegato VII (D8): qui i controlli sul documento e i suoi soggetti e passaggi,
 -- il resto nella parte comune uspRifiutiMovimenti_ins_DaDiwass. Soggetti: notificatore, produttori, destinatario e
 -- impianti dalla notifica, trasportatori dal movimento (o dalla notifica, se il movimento non li indica); la sede in
@@ -81,13 +81,13 @@ BEGIN
 		IF @idAzienda IS NULL
 		BEGIN
 			SET @returnValue = -1;
-			SET @returnMessage = 'Documento di movimento non trovato nell''azienda del contesto';
+			SET @returnMessage = 'Allegato I-B non trovato nell''azienda del contesto';
 			GOTO BRANCH_END;
 		END
 		IF @stato = 'CANCELLED'
 		BEGIN
 			SET @returnValue = -1;
-			SET @returnMessage = 'Il documento di movimento è annullato su DIWASS: non si registra';
+			SET @returnMessage = 'L''Allegato I-B è annullato su DIWASS: non si registra';
 			GOTO BRANCH_END;
 		END
 
@@ -103,7 +103,7 @@ BEGIN
 		IF @esistenteData IS NOT NULL
 		BEGIN
 			SET @returnValue = -1;
-			SET @returnMessage = 'Il documento di movimento ha già la registrazione n. ' + CAST(@esistenteNumero AS VARCHAR(10)) + ' del ' + CONVERT(VARCHAR(10), @esistenteData, 103);
+			SET @returnMessage = 'L''Allegato I-B ha già la registrazione n. ' + CAST(@esistenteNumero AS VARCHAR(10)) + ' del ' + CONVERT(VARCHAR(10), @esistenteData, 103);
 			GOTO BRANCH_END;
 		END
 

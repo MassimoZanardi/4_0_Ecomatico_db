@@ -2,7 +2,7 @@
 GO
 SET QUOTED_IDENTIFIER ON
 GO
--- Diwass > Documenti di movimento: ricerca comune all'elenco (uspDiwassMovimenti_get_List) e all'esportazione
+-- Diwass > Allegati I-B: ricerca comune all'elenco (uspDiwassMovimenti_get_List) e all'esportazione
 -- (uspDiwassMovimenti_get_Esportazione), che controllano il permesso e danno l'azienda del contesto. Per ogni
 -- documento: dati della notifica, ruoli dell'azienda, avanzamento (presa in carico, ricezioni, recupero o smaltimento
 -- completato) e registrazione collegata. @Stato: stato DIWASS del movimento; @Ruolo: uno dei ruoli dell'azienda

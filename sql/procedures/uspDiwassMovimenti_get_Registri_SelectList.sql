@@ -57,7 +57,7 @@ BEGIN
 		IF @idAzienda IS NULL
 		BEGIN
 			SET @returnValue = -1;
-			SET @returnMessage = 'Documento di movimento non trovato nell''azienda del contesto';
+			SET @returnMessage = 'Allegato I-B non trovato nell''azienda del contesto';
 			GOTO BRANCH_END;
 		END
 

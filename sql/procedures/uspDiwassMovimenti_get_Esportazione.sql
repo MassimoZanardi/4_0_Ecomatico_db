@@ -2,7 +2,7 @@
 GO
 SET QUOTED_IDENTIFIER ON
 GO
--- Esportazione in Excel e CSV di Diwass > Documenti di movimento (docs/regole/esportazione.md): stesse righe e stesso
+-- Esportazione in Excel e CSV di Diwass > Allegati I-B (docs/regole/esportazione.md): stesse righe e stesso
 -- ordine dell'elenco (uspDiwassMovimenti_get_List), dalla stessa ricerca ufnDiwassMovimenti_get_Elenco; i nomi delle
 -- colonne sono le intestazioni del file
 CREATE OR ALTER PROCEDURE [dbo].[uspDiwassMovimenti_get_Esportazione]

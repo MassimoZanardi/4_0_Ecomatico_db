@@ -21,6 +21,7 @@ CREATE TABLE [dbo].[tblUtenti](
 	[CodiceFiscale] [varchar](20) COLLATE Latin1_General_CI_AS NULL,
 	[Nome] [varchar](50) COLLATE Latin1_General_CI_AS NULL,
 	[Cognome] [varchar](50) COLLATE Latin1_General_CI_AS NULL,
+	[VideoTutorialNascosto] [bit] NULL,
  CONSTRAINT [PK_tblUtenti] PRIMARY KEY CLUSTERED 
 (
 	[Id] ASC

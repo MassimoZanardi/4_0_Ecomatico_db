@@ -342,6 +342,18 @@ BEGIN
             DELETE FROM dbo.tblDiwassAllegatiViiConferme WHERE Id IN (SELECT Id FROM #DiwassAllegatiVii);
             DELETE FROM dbo.tblDiwassAllegatiViiSoggetti WHERE Id IN (SELECT Id FROM #DiwassAllegatiVii) OR IdSede IN (SELECT Id FROM #Sedi);
             DELETE FROM dbo.tblDiwassAllegatiVii WHERE Id IN (SELECT Id FROM #DiwassAllegatiVii);
+            -- Documenti di movimento e notifiche DIWASS delle aziende cancellate (con soggetti, trasportatori e
+            -- certificati); negli altri perdono la registrazione e le sedi cancellate (restano nome e indirizzo letti da DIWASS)
+            UPDATE dbo.tblDiwassMovimenti SET IdRegistrazione = NULL WHERE IdRegistrazione IN (SELECT Id FROM #RifiutiRegistrazioni);
+            SELECT Id INTO #DiwassMovimenti FROM dbo.tblDiwassMovimenti WHERE IdAziendaInterna IN (SELECT Id FROM #Sedi);
+            DELETE FROM dbo.tblDiwassMovimentiConferme WHERE Id IN (SELECT Id FROM #DiwassMovimenti);
+            DELETE FROM dbo.tblDiwassMovimentiTrasportatori WHERE Id IN (SELECT Id FROM #DiwassMovimenti);
+            DELETE FROM dbo.tblDiwassMovimenti WHERE Id IN (SELECT Id FROM #DiwassMovimenti);
+            SELECT Id INTO #DiwassNotifiche FROM dbo.tblDiwassNotifiche WHERE IdAziendaInterna IN (SELECT Id FROM #Sedi);
+            DELETE FROM dbo.tblDiwassNotificheSoggetti WHERE Id IN (SELECT Id FROM #DiwassNotifiche);
+            DELETE FROM dbo.tblDiwassNotifiche WHERE Id IN (SELECT Id FROM #DiwassNotifiche);
+            UPDATE dbo.tblDiwassNotificheSoggetti SET IdSede = NULL WHERE IdSede IN (SELECT Id FROM #Sedi);
+            UPDATE dbo.tblDiwassMovimentiTrasportatori SET IdSede = NULL WHERE IdSede IN (SELECT Id FROM #Sedi);
             DELETE FROM dbo.tblDiwassCodiciRifiutiUsati WHERE IdAziendaInterna IN (SELECT Id FROM #Sedi);
             DELETE FROM dbo.tblDiwassFirmeRuoli WHERE IdAziendaInterna IN (SELECT Id FROM #Sedi);
             DELETE FROM dbo.tblRifiutiRegistrazioni WHERE Id IN (SELECT Id FROM #RifiutiRegistrazioni);

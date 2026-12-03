@@ -235,6 +235,10 @@ BEGIN
             -- in quelli ricevuti da DIWASS il soggetto resta con nome e indirizzo letti da DIWASS
             UPDATE x SET IdSede = NULL FROM dbo.tblDiwassAllegatiViiSoggetti x INNER JOIN dbo.tblDiwassAllegatiVii a ON x.Id = a.Id WHERE x.IdSede IN (SELECT Id FROM #Sedi) AND a.Ricevuto = 1;
             DELETE FROM dbo.tblDiwassAllegatiViiSoggetti WHERE IdSede IN (SELECT Id FROM #Sedi);
+            -- Documenti di movimento DIWASS: perdono la registrazione; i soggetti restano con nome e indirizzo letti da DIWASS
+            UPDATE dbo.tblDiwassMovimenti SET IdRegistrazione = NULL WHERE IdRegistrazione IN (SELECT Id FROM #RifiutiRegistrazioni);
+            UPDATE dbo.tblDiwassNotificheSoggetti SET IdSede = NULL WHERE IdSede IN (SELECT Id FROM #Sedi);
+            UPDATE dbo.tblDiwassMovimentiTrasportatori SET IdSede = NULL WHERE IdSede IN (SELECT Id FROM #Sedi);
             DELETE FROM dbo.tblRifiutiRegistrazioni WHERE Id IN (SELECT Id FROM #RifiutiRegistrazioni);
 
             DELETE FROM dbo.tblRifiutiMovimenti WHERE Id IN (SELECT Id FROM #RifiutiMovimenti);

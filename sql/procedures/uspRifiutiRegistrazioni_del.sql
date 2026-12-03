@@ -309,8 +309,11 @@ BEGIN
 						Id = @idOriginaleRettifica
 						AND IdRettifica = @Id;
 					-- Allegato VII collegato (nato dalla registrazione o che l'ha creata, docs/regole/diwass.md D5.3 e
-					-- D8.6): l'Allegato VII resta e perde la registrazione
+					-- D8.6): l'Allegato VII resta e perde la registrazione; così il documento di movimento (D9)
 					UPDATE dbo.tblDiwassAllegatiVii
+					SET IdRegistrazione = NULL
+					WHERE IdRegistrazione = @Id;
+					UPDATE dbo.tblDiwassMovimenti
 					SET IdRegistrazione = NULL
 					WHERE IdRegistrazione = @Id;
 					DELETE dbo.tblRifiutiRegistrazioni
@@ -448,8 +451,11 @@ BEGIN
 				DELETE dbo.tblRentriRegistrazioniRettifiche
 				WHERE IdRettifica = @Id;
 				-- Bozza creata da un Allegato VII (Diwass > Allegati VII, Registra nel registro, docs/regole/diwass.md
-				-- D8.6): l'Allegato VII resta e perde la registrazione
+				-- D8.6): l'Allegato VII resta e perde la registrazione; così il documento di movimento (D9)
 				UPDATE dbo.tblDiwassAllegatiVii
+				SET IdRegistrazione = NULL
+				WHERE IdRegistrazione = @Id;
+				UPDATE dbo.tblDiwassMovimenti
 				SET IdRegistrazione = NULL
 				WHERE IdRegistrazione = @Id;
 				DELETE dbo.tblRifiutiRegistrazioni

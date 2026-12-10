@@ -12,7 +12,9 @@ CREATE OR ALTER PROCEDURE [dbo].[uspDiwassCredenziali_upd]
 	@Nome VARCHAR(50) = NULL,
 	@Username VARCHAR(50) = NULL,
 	@AuthKey VARCHAR(200) = NULL,
-	@ClientId VARCHAR(50) = NULL
+	@ClientId VARCHAR(50) = NULL,
+	-- Ambiente dell'Ecomatico che salva: 1 = produzione (DIWASS ENV-TRACES), 0 = 40-demo e sviluppo (collaudo)
+	@Produzione BIT = NULL
 AS
 BEGIN
 	SET NOCOUNT, XACT_ABORT ON;
@@ -118,8 +120,8 @@ BEGIN
 			IF @idDiwass IS NULL
 			BEGIN
 				SET @idDiwass = LOWER(REPLACE(LEFT(CONVERT(VARCHAR(36), NEWID()), 18), '-', ''));
-				INSERT INTO [1_0_diwass]..tblCredenziali (Id, Username, AuthKey, ClientId)
-				VALUES (@idDiwass, @Username, @AuthKey, @ClientId);
+				INSERT INTO [1_0_diwass]..tblCredenziali (Id, Username, AuthKey, ClientId, Produzione)
+				VALUES (@idDiwass, @Username, @AuthKey, @ClientId, ISNULL(@Produzione, 0));
 			END
 			ELSE
 			BEGIN
@@ -127,7 +129,8 @@ BEGIN
 				SET
 					Username = @Username,
 					AuthKey = @AuthKey,
-					ClientId = @ClientId
+					ClientId = @ClientId,
+					Produzione = ISNULL(@Produzione, Produzione)
 				WHERE Id = @idDiwass;
 			END
 

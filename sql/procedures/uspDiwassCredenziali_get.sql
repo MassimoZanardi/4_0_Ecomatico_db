@@ -75,6 +75,7 @@ BEGIN
 			h.Username,
 			h.AuthKey,
 			h.ClientId,
+			h.Produzione,
 			c.Lock
 		FROM
 			dbo.tblDiwassCredenziali c

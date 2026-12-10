@@ -14,7 +14,9 @@ lette dall'importazione) e PRIMA di pubblicare l'app con la pagina Diwass > Alle
    di registri e causali.
 4. Cancellazioni: uspRifiutiRegistrazioni_del e cascate di registri, movimenti e sedi tolgono il collegamento
    dall'Allegato I-B.
-Commit 9054ac0, 48a9cd1, 9186adf; regole D9.6-D9.13 in docs/regole/diwass.md (repo app). In fondo la verifica.
+5. Credenziali DIWASS: uspDiwassCredenziali_upd scrive l'ambiente (@Produzione, dall'Ecomatico che salva) e
+   uspDiwassCredenziali_get lo legge (campo DIWASS della scheda, regola D3.9).
+Commit 9054ac0, 48a9cd1, 9186adf e seguenti; regole D9.6-D9.13 e D3.9 in docs/regole/diwass.md (repo app). In fondo la verifica.
 */
 
 -- ===== tools\diwass_movimenti_struttura.sql
@@ -4626,7 +4628,284 @@ BEGIN
 END;
 GO
 
--- ===== Verifica: 5 tabelle, voce di menu, 3 funzioni e 17 SP con QUOTED_IDENTIFIER = 1
+-- ===== sql\procedures\uspDiwassCredenziali_upd.sql
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+-- Salva la credenziale DIWASS del dominio, che si associa poi alle aziende interne in Diwass > Aziende
+-- (uspDiwassAziende_upd). I dati di accesso (utente EU Login, chiave di autenticazione, client id) vanno nella riga
+-- dell'hub [1_0_diwass]..tblCredenziali, creata al primo salvataggio, come per le credenziali RENTRI
+-- (uspRentriCredenziali_upd)
+CREATE OR ALTER PROCEDURE [dbo].[uspDiwassCredenziali_upd]
+	@Id CHAR(16) = NULL,
+	@IdSessione CHAR(16) = NULL,
+	@Nome VARCHAR(50) = NULL,
+	@Username VARCHAR(50) = NULL,
+	@AuthKey VARCHAR(200) = NULL,
+	@ClientId VARCHAR(50) = NULL,
+	-- Ambiente dell'Ecomatico che salva: 1 = produzione (DIWASS ENV-TRACES), 0 = 40-demo e sviluppo (collaudo)
+	@Produzione BIT = NULL
+AS
+BEGIN
+	SET NOCOUNT, XACT_ABORT ON;
+	BEGIN TRY
+		DECLARE @returnValue INT = 0;
+		DECLARE @returnMessage NVARCHAR(200) = NULL;
+
+		SET @Id = NULLIF(LTRIM(RTRIM(@Id)), '');
+		SET @IdSessione = NULLIF(LTRIM(RTRIM(@IdSessione)), '');
+		SET @Nome = dbo.ufnStringhe_get_SenzaSpazi(@Nome, 0, 1);
+		SET @Username = NULLIF(LTRIM(RTRIM(@Username)), '');
+		SET @AuthKey = NULLIF(LTRIM(RTRIM(@AuthKey)), '');
+		SET @ClientId = NULLIF(LTRIM(RTRIM(@ClientId)), '');
+
+		IF @Id IS NULL
+		BEGIN
+			SET @returnValue = -1;
+			SET @returnMessage = 'Il parametro @Id non può essere vuoto';
+			GOTO BRANCH_END;
+		END
+		IF @IdSessione IS NULL
+		BEGIN
+			SET @returnValue = -1;
+			SET @returnMessage = 'Il parametro @IdSessione non può essere vuoto';
+			GOTO BRANCH_END;
+		END
+		IF @Nome IS NULL
+		BEGIN
+			SET @returnValue = -1;
+			SET @returnMessage = 'Indicare un nome per la credenziale';
+			GOTO BRANCH_END;
+		END
+		IF @Username IS NULL
+		BEGIN
+			SET @returnValue = -1;
+			SET @returnMessage = 'Indicare il nome utente EU Login';
+			GOTO BRANCH_END;
+		END
+		IF @AuthKey IS NULL
+		BEGIN
+			SET @returnValue = -1;
+			SET @returnMessage = 'Indicare la chiave di autenticazione';
+			GOTO BRANCH_END;
+		END
+		IF @ClientId IS NULL
+		BEGIN
+			SET @returnValue = -1;
+			SET @returnMessage = 'Indicare il client id';
+			GOTO BRANCH_END;
+		END
+
+		-- Controlla il permesso sulla funzione
+		DECLARE @permesso TINYINT;
+		EXEC dbo.uspSessione_get_FunzionePermesso
+			@Id = @IdSessione,
+			@IdFunzione = 'DWC',
+			@Permesso = @permesso OUTPUT;
+		IF 2 > @permesso
+		BEGIN
+			SET @returnValue = -1;
+			SET @returnMessage = 'Non si dispone dei diritti necessari';
+			GOTO BRANCH_END;
+		END
+
+		-- Controlla il permesso sul record (titolarità) e recupera IdDominio/IdDiwass correnti
+		DECLARE @idDominio CHAR(16);
+		DECLARE @idDiwass CHAR(16);
+		SELECT
+			@idDominio = c.IdDominio,
+			@idDiwass = c.IdDiwass
+		FROM
+			dbo.tblDiwassCredenziali c
+			INNER JOIN dbo.tblSessioni e ON c.IdDominio = e.IdDominio
+		WHERE
+			c.Id = @Id
+			AND e.Id = @IdSessione;
+
+		IF @idDominio IS NULL
+		BEGIN
+			SET @returnValue = -1;
+			SET @returnMessage = 'Non si dispone dei diritti necessari';
+			GOTO BRANCH_END;
+		END
+
+		-- Controlla che non esista un'altra credenziale con lo stesso nome nel dominio
+		IF EXISTS (
+			SELECT 1
+			FROM dbo.tblDiwassCredenziali
+			WHERE
+				Id <> @Id
+				AND IdDominio = @idDominio
+				AND Lock = 0
+				AND Nome = @Nome
+		)
+		BEGIN
+			SET @returnValue = -1;
+			SET @returnMessage = 'Un''altra credenziale con lo stesso nome è già presente';
+			GOTO BRANCH_END;
+		END
+
+		BEGIN TRANSACTION;
+			-- Crea la riga hub al primo salvataggio, altrimenti la aggiorna
+			IF @idDiwass IS NULL
+			BEGIN
+				SET @idDiwass = LOWER(REPLACE(LEFT(CONVERT(VARCHAR(36), NEWID()), 18), '-', ''));
+				INSERT INTO [1_0_diwass]..tblCredenziali (Id, Username, AuthKey, ClientId, Produzione)
+				VALUES (@idDiwass, @Username, @AuthKey, @ClientId, ISNULL(@Produzione, 0));
+			END
+			ELSE
+			BEGIN
+				UPDATE [1_0_diwass]..tblCredenziali
+				SET
+					Username = @Username,
+					AuthKey = @AuthKey,
+					ClientId = @ClientId,
+					Produzione = ISNULL(@Produzione, Produzione)
+				WHERE Id = @idDiwass;
+			END
+
+			UPDATE dbo.tblDiwassCredenziali
+			SET
+				Lock = 0,
+				IdDiwass = @idDiwass,
+				Nome = @Nome
+			WHERE
+				Id = @Id
+				AND Lock <= 2;
+
+			IF @@ROWCOUNT = 0
+			BEGIN
+				ROLLBACK TRANSACTION;
+				SET @returnValue = -1;
+				SET @returnMessage = 'Credenziale non trovata o già eliminata';
+				GOTO BRANCH_END;
+			END
+		COMMIT TRANSACTION;
+
+		-- Log FUORI dalla transazione
+		EXEC dbo.uspId_upd @Id = @Id, @IdSessione = @IdSessione, @Operazione = 'U';
+
+		SELECT ReturnValue = @returnValue;
+
+	END TRY
+	BEGIN CATCH
+		THROW;
+	END CATCH
+
+	BRANCH_END:
+	SET NOCOUNT, XACT_ABORT OFF;
+	IF @returnValue < 0
+	BEGIN
+		SET @returnMessage = ISNULL(@returnMessage, 'Database exception');
+		THROW 50001, @returnMessage, 1;
+	END
+END;
+GO
+GO
+
+-- ===== sql\procedures\uspDiwassCredenziali_get.sql
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE OR ALTER PROCEDURE [dbo].[uspDiwassCredenziali_get]
+	@Id CHAR(16) = NULL,
+	@IdSessione CHAR(16) = NULL
+AS
+BEGIN
+	SET NOCOUNT, XACT_ABORT ON;
+	BEGIN TRY
+		DECLARE @returnValue INT = 0;
+		DECLARE @returnMessage NVARCHAR(200) = NULL;
+
+		SET @Id = NULLIF(LTRIM(RTRIM(@Id)), '');
+		SET @IdSessione = NULLIF(LTRIM(RTRIM(@IdSessione)), '');
+
+		IF @Id IS NULL
+		BEGIN
+			SET @returnValue = -1;
+			SET @returnMessage = 'Il parametro @Id non può essere vuoto';
+			GOTO BRANCH_END;
+		END
+		IF @IdSessione IS NULL
+		BEGIN
+			SET @returnValue = -1;
+			SET @returnMessage = 'Il parametro @IdSessione non può essere vuoto';
+			GOTO BRANCH_END;
+		END
+
+		-- Controlla il permesso sulla funzione
+		DECLARE @permesso TINYINT;
+		EXEC dbo.uspSessione_get_FunzionePermesso
+			@Id = @IdSessione,
+			@IdFunzione = 'DWC',
+			@Permesso = @permesso OUTPUT;
+		IF 1 > @permesso
+		BEGIN
+			SET @returnValue = -1;
+			SET @returnMessage = 'Non si dispone dei diritti necessari';
+			GOTO BRANCH_END;
+		END
+
+		-- Controlla il permesso sul record (titolarità)
+		IF NOT EXISTS (
+			SELECT 1
+			FROM
+				dbo.tblDiwassCredenziali c
+				INNER JOIN dbo.tblSessioni e ON c.IdDominio = e.IdDominio
+			WHERE
+				c.Id = @Id
+				AND e.Id = @IdSessione
+		)
+		BEGIN
+			SET @returnValue = -1;
+			SET @returnMessage = 'Non si dispone dei diritti necessari';
+			GOTO BRANCH_END;
+		END
+
+		IF NOT EXISTS (SELECT 1
+		FROM dbo.tblDiwassCredenziali
+		WHERE
+			Id = @Id
+			AND Lock <= 2
+		)
+		BEGIN
+			SET @returnValue = -1;
+			SET @returnMessage = 'Credenziale non trovata';
+			GOTO BRANCH_END;
+		END
+
+		SELECT
+			c.Id,
+			Nome = ISNULL(c.Nome, ''),
+			h.Username,
+			h.AuthKey,
+			h.ClientId,
+			h.Produzione,
+			c.Lock
+		FROM
+			dbo.tblDiwassCredenziali c
+			LEFT JOIN [1_0_diwass]..tblCredenziali h ON c.IdDiwass = h.Id
+		WHERE c.Id = @Id;
+
+	END TRY
+	BEGIN CATCH
+		THROW;
+	END CATCH
+
+	BRANCH_END:
+	SET NOCOUNT, XACT_ABORT OFF;
+	IF @returnValue < 0
+	BEGIN
+		SET @returnMessage = ISNULL(@returnMessage, 'Database exception');
+		THROW 50001, @returnMessage, 1;
+	END
+END;
+GO
+GO
+
+-- ===== Verifica: 5 tabelle, voce di menu, 3 funzioni e 19 SP con QUOTED_IDENTIFIER = 1
 SELECT name FROM sys.tables WHERE name LIKE 'tblDiwassNotifiche%' OR name LIKE 'tblDiwassMovimenti%' ORDER BY name;
 SELECT f.Id, f.Attiva, Modulo = mf.Id, Pagina = p.Url, Menu = m.Id, m.Pos
 FROM dbo.tblFunzioni f
@@ -4636,6 +4915,6 @@ FROM dbo.tblFunzioni f
 WHERE f.Id = 'DWM';
 SELECT o.name, o.type, o.modify_date, QuotedIdentifier = OBJECTPROPERTY(o.object_id, 'ExecIsQuotedIdentOn')
 FROM sys.objects o
-WHERE o.name LIKE 'ufnDiwassMovimenti[_]%' OR o.name LIKE 'uspDiwassMovimenti[_]%' OR o.name IN ('uspRifiutiMovimenti_ins_DaDiwass', 'uspRifiutiMovimenti_ins_DaMovimentoDiwass', 'uspRifiutiMovimenti_ins_DaAllegatoVii', 'uspRifiutiRegistrazioni_del', 'uspSYS_del_RegistroCascade', 'uspSYS_del_RifiutiMovimentiCascade', 'uspSYS_del_SedeEsternaCascade', 'uspSYS_del_SedeInternaCascade')
+WHERE o.name LIKE 'ufnDiwassMovimenti[_]%' OR o.name LIKE 'uspDiwassMovimenti[_]%' OR o.name IN ('uspRifiutiMovimenti_ins_DaDiwass', 'uspRifiutiMovimenti_ins_DaMovimentoDiwass', 'uspRifiutiMovimenti_ins_DaAllegatoVii', 'uspRifiutiRegistrazioni_del', 'uspSYS_del_RegistroCascade', 'uspSYS_del_RifiutiMovimentiCascade', 'uspSYS_del_SedeEsternaCascade', 'uspSYS_del_SedeInternaCascade', 'uspDiwassCredenziali_upd', 'uspDiwassCredenziali_get')
 ORDER BY o.name;
 GO

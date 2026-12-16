@@ -31,6 +31,11 @@ BEGIN
 				Selected = CAST(IIF(Id = @IdSelected, 1, 0) AS BIT),
 				Pos = 1
 			FROM dbo.tblAliquoteIvaNatura
+			-- N2, N3 e N6 senza sottocodice non sono più validi dal 1° gennaio 2021 (lo SdI scarta la fattura): si
+			-- vedono solo se già scelti, per correggerli (X4.4)
+			WHERE
+				Id NOT IN ('N2', 'N3', 'N6')
+				OR Id = @IdSelected
 		) t
 		ORDER BY Pos, Id;
 

@@ -133,6 +133,12 @@ BEGIN
 				SET @returnMessage = 'La natura indicata non esiste';
 				GOTO BRANCH_END;
 			END
+			IF @IdNatura IN ('N2', 'N3', 'N6')
+			BEGIN
+				SET @returnValue = -1;
+				SET @returnMessage = 'Natura non più valida dal 1° gennaio 2021: scegliere un codice con il sottocodice (per esempio N6.1 invece di N6)';
+				GOTO BRANCH_END;
+			END
 		END
 
 		-- Nome (e codice, se indicato) unici tra le aliquote di sistema e quelle attive dell'azienda

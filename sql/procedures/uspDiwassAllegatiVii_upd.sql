@@ -208,6 +208,17 @@ BEGIN
 		DELETE @elenco
 		WHERE IdSede IS NULL;
 
+		-- Con un'operazione R12/R13 (recupero intermedio) l'impianto è sempre intermedio (D5.3)
+		IF EXISTS (SELECT 1
+		FROM dbo.tblRifiutiAttivitaRecuperoSmaltimento
+		WHERE
+			Id = @IdAttivita
+			AND Codice IN ('R12', 'R13')
+		)
+			UPDATE @elenco
+			SET ImpiantoIntermedio = 1
+			WHERE Ruolo = 'I';
+
 		IF EXISTS (SELECT 1
 		FROM @elenco
 		WHERE

@@ -7,6 +7,8 @@ CREATE OR ALTER PROCEDURE [dbo].[uspUtenti_upd]
 	@IdSessione CHAR(16) = NULL,
 	@IdRuolo CHAR(2) = NULL,
 	@Email VARCHAR(50) = NULL,
+	@Nome VARCHAR(50) = NULL,
+	@Cognome VARCHAR(50) = NULL,
 	@Scadenza DATE = NULL,
 	@PasswordScadenzaGiorni INT = NULL,
 	@PasswordPrecedenti INT = NULL,
@@ -24,6 +26,9 @@ BEGIN
 		SET @IdSessione = NULLIF(LTRIM(RTRIM(@IdSessione)), '');
 		SET @IdRuolo = NULLIF(LTRIM(RTRIM(@IdRuolo)), '');
 		SET @Email = LOWER(dbo.ufnStringhe_get_SenzaSpazi(@Email, 0, 1));
+		-- Nome e cognome facoltativi: servono a chi firma (DIWASS, firma remota RENTRI)
+		SET @Nome = dbo.ufnStringhe_get_SenzaSpazi(@Nome, 0, 1);
+		SET @Cognome = dbo.ufnStringhe_get_SenzaSpazi(@Cognome, 0, 1);
 
 		IF @Id IS NULL
 		BEGIN
@@ -177,6 +182,8 @@ BEGIN
 			SET
 				IdRuolo = @IdRuolo,
 				Email = @Email,
+				Nome = @Nome,
+				Cognome = @Cognome,
 				Scadenza = @Scadenza,
 				PasswordScadenzaGiorni = @PasswordScadenzaGiorni,
 				PasswordPrecedenti = @PasswordPrecedenti,

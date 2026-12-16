@@ -53,6 +53,15 @@ BEGIN
 
             DELETE FROM dbo.tblRifiutiModelliClassiPericolo WHERE Id IN (SELECT Id FROM #RifiutiModelli);
             DELETE FROM dbo.tblRifiutiModelliEtichette       WHERE Id IN (SELECT Id FROM #RifiutiModelli);
+            -- FK NO_ACTION verso tblRifiutiModelli: righe della generazione automatica dei carichi
+            -- (IdModello NOT NULL, si cancellano) e movimenti creati dal modello (IdModello nullable,
+            -- perdono solo il collegamento: anche quelli di altri registri, se ce ne fossero)
+            DELETE ae
+            FROM dbo.tblRifiutiModelliRegistrazioniAutoEtichette ae
+            INNER JOIN dbo.tblRifiutiModelliRegistrazioniAuto a ON ae.Id = a.Id
+            WHERE a.IdModello IN (SELECT Id FROM #RifiutiModelli);
+            DELETE FROM dbo.tblRifiutiModelliRegistrazioniAuto WHERE IdModello IN (SELECT Id FROM #RifiutiModelli);
+            UPDATE dbo.tblRifiutiMovimenti SET IdModello = NULL WHERE IdModello IN (SELECT Id FROM #RifiutiModelli);
             DELETE FROM dbo.tblRifiutiModelli                WHERE Id IN (SELECT Id FROM #RifiutiModelli);
 
             DELETE FROM dbo.tblRifiutiMovimentiClassiPericolo WHERE Id IN (SELECT Id FROM #RifiutiMovimenti);
@@ -76,6 +85,10 @@ BEGIN
             DELETE FROM dbo.tblEoWLottiRifiutiRegistrazioni WHERE IdRegistrazione IN (SELECT Id FROM #RifiutiRegistrazioni);
 
             DELETE FROM dbo.tblRifiutiRegistrazioniEtichette WHERE Id IN (SELECT Id FROM #RifiutiRegistrazioni);
+
+            -- tblFattureDocumenti: la registrazione è un documento fatturabile con lo stesso Id
+            -- (FK NO_ACTION verso tblId, ripulito in fondo); la fattura resta, perde il documento
+            DELETE FROM dbo.tblFattureDocumenti WHERE Id IN (SELECT Id FROM #RifiutiRegistrazioni);
 
             -- tblRentriRegistrazioniRettifiche: FK su Id/IdRettifica verso tblRifiutiRegistrazioni,
             -- nessun ON DELETE CASCADE - va rimossa prima, altrimenti la DELETE sottostante fallisce
@@ -121,6 +134,10 @@ BEGIN
             -- tblRentriRegistri è 1:1 a chiave condivisa (Id NOT NULL, nessun ON DELETE CASCADE):
             -- va rimosso prima, altrimenti la DELETE sottostante fallisce per violazione FK.
             DELETE FROM dbo.tblRentriRegistri WHERE Id = @IdRegistro;
+
+            -- Dichiarazioni MUD (risorsa della sede, non del registro): la dichiarazione resta,
+            -- perde solo la riga di giunzione verso il registro (IdRegistro NOT NULL, FK NO_ACTION)
+            DELETE FROM dbo.tblRifiutiMudRegistri WHERE IdRegistro = @IdRegistro;
 
             DELETE FROM dbo.tblRifiutiRegistri WHERE Id = @IdRegistro;
 

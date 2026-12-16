@@ -300,8 +300,9 @@ BEGIN
 						contattoTelefono = x.ContattoTelefono,
 						contattoEmail = x.ContattoEmail,
 						mezzoTrasporto = x.MezzoTrasporto,
-						-- R12/R13: impianto sempre intermedio, anche se salvato prima della regola (D5.3)
-						impiantoIntermedio = IIF(x.Ruolo = 'I' AND r.Codice IN ('R12', 'R13'), 1, ISNULL(x.ImpiantoIntermedio, 0)),
+						-- R12/R13: impianto sempre intermedio, anche se salvato prima della regola (D5.3). CAST a BIT: con l'INT
+						-- di IIF il JSON avrebbe 0/1 invece di false/true e l'hub rifiuterebbe il documento
+						impiantoIntermedio = CAST(IIF(x.Ruolo = 'I' AND r.Codice IN ('R12', 'R13'), 1, ISNULL(x.ImpiantoIntermedio, 0)) AS BIT),
 						nomeRiservato = ISNULL(x.NomeRiservato, 0),
 						motivoRiservatezza = x.MotivoRiservatezza
 					FROM
